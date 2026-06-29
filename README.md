@@ -1,2 +1,6 @@
-# av-lane-detection
-This repository contains a lightweight, highly efficient Lane Detection Pipeline developed with OpenCV and Python. Designed as an academic project for Autonomous Vehicles, it processes recorded dashcam footage to identify road lanes on a given video.
+# LaneTracking
+
+A road lane tracker based on Probabilistic Hough Transform for lanes detection and Kalman filter for tracking.
+Implemented with Python and OpenCV.
+
+<img src="http://i.imgur.com/o2JgOhm.png" alt="alt text" width="638" height="361">
