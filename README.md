@@ -1,34 +1,70 @@
-# 🚗 Autonomous Vehicle Lane Tracking
+# AV Lane Detection
 
-A real-time, CPU-optimized road lane tracker that combines **Computer Vision** (Hough Transform for line detection) with **State Estimation** (Kalman Filter for temporal smoothing and prediction). 
+Real-time road lane detection and tracking using computer vision and state estimation.
 
-The system processes video dashcam footage frame-by-frame, detects lane boundaries using classical computer vision techniques, and tracks them smoothly across frames without the need for heavy machine learning models or a dedicated GPU.
+## Features
 
----
+- **Lane detection** via Canny edge detection + Probabilistic Hough Transform
+- **Lane tracking** with a Kalman filter for temporal smoothing and prediction
+- **Real-time overlay** drawn directly onto video frames
 
-## 📑 Table of Contents
-1. [System Overview](#1-system-overview)
-2. [Detection Module](#2-detection-module)
-3. [Tracking Module](#3-tracking-module)
-4. [Data Flow](#4-data-flow)
-5. [Installation & Usage](#5-installation--usage)
-6. [Parameter Reference](#6-parameter-reference)
+## Quick Start
 
----
+```bash
+pip install opencv-python numpy scipy
+python main.py --path assets/car_lane_detection_simulation.mp4
+```
 
-## 1. 🏗️ System Overview
+Press **q** to quit.
 
-The pipeline operates in a continuous loop for every frame of the input video:
+## How It Works
 
-```text
-┌──────────────┐    ┌──────────────────┐    ┌──────────────┐
-│  Video File  │───▶│  LaneDetector    │───▶│ LaneTracker  │
-│  (frame by   │    │  (per-frame CV)  │    │ (Kalman FB)  │
-│   frame)     │    └──────────────────┘    └──────┬───────┘
-└──────────────┘                                   │
-                                                   ▼
-                                            ┌──────────────┐
-                                            │ Visualisation│
-                                            │ (overlay +   │
-                                            │  imshow)     │
-                                            └──────────────┘
+The system processes video frame-by-frame through three stages:
+
+1. **Predict** — the Kalman filter projects lane positions forward by `Δt`
+2. **Detect** — `LaneDetector` extracts left/right lane boundaries via Hough lines
+3. **Update** — detections are fed back to the Kalman filter to refine the estimate
+
+LaneDetector
+- Crops the frame below a configurable horizon
+- Runs median blur + Canny edge detection
+- Applies Hough Transform to find line segments
+- Selects the left and right lane closest to the image centre
+
+LaneTracker
+- Wraps OpenCV's KalmanFilter with a constant-velocity model
+- Tracks position and velocity for both lane endpoints (16-dimensional state)
+- Configurable process and measurement noise
+
+## Project Structure
+
+| File | Purpose |
+|------|---------|
+| `main.py` | Entry point — parses args, runs the detect-track loop |
+| `detect.py` | `LaneDetector` class — image processing and lane finding |
+| `track.py` | `LaneTracker` class — Kalman filter for lane smoothing |
+| `assets/` | Sample video files for testing |
+| `TECHNICAL.md` | Full technical deep-dive and parameter reference |
+
+## Parameters
+
+### `LaneDetector(road_horizon)`
+
+- `road_horizon` — Y-coordinate where the road begins (e.g. `180` for a 360px frame)
+
+### `LaneTracker(num_lanes, process_noise_scale, measurement_noise_scale)`
+
+- `num_lanes` — number of lane lines to track (default `2`)
+- `process_noise_scale` — how much to trust the motion model (default `0.1`)
+- `measurement_noise_scale` — how much to trust the detector (default `500`)
+
+## Requirements
+
+- Python 3.6+
+- opencv-python
+- numpy
+- scipy
+
+## License
+
+MIT
